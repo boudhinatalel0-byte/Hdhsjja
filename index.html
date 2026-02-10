@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillDebt PRO</title>
+
+<style>
+body{
+margin:0;font-family:Segoe UI;
+background:linear-gradient(135deg,#020617,#0f172a);
+color:#fff
+}
+header{
+background:linear-gradient(90deg,#22c55e,#16a34a);
+padding:18px;text-align:center;
+font-size:1.6rem;font-weight:bold
+}
+main{padding:15px;padding-bottom:90px}
+.section{display:none;background:#020617cc;
+padding:15px;border-radius:15px;border:1px solid #334155}
+.section.active{display:block}
+h2{text-align:center;color:#22c55e}
+input,textarea{
+width:100%;padding:12px;margin:6px 0;
+border-radius:8px;border:none;
+background:#0f172a;color:#fff
+}
+button{
+width:100%;padding:14px;border:none;
+border-radius:10px;font-weight:bold;
+background:#22c55e;color:#000
+}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.card{background:#0f172a;padding:12px;border-radius:12px;border:1px solid #22c55e}
+nav{
+position:fixed;bottom:0;width:100%;
+display:flex;background:#020617;border-top:2px solid #334155
+}
+nav button{flex:1;background:none;color:#22c55e}
+nav button.active{background:#22c55e;color:#000}
+.chat{background:#020617;padding:10px;height:200px;overflow:auto;border-radius:10px}
+.msg{margin:5px 0;padding:8px;border-radius:8px;background:#1e293b}
+.leader{display:flex;justify-content:space-between}
+.premium{color:#facc15;font-weight:bold}
+</style>
+</head>
+
+<body>
+
+<header>⚡ SkillDebt PRO</header>
+
+<main>
+
+<!-- تسجيل -->
+<div class="section active" id="login">
+<h2>تسجيل الدخول</h2>
+<input id="username" placeholder="اسمك">
+<button onclick="login()">دخول</button>
+</div>
+
+<!-- الرئيسية -->
+<div class="section" id="home">
+<h2>مرحبا <span id="user"></span></h2>
+<p>رصيدك: <b><span id="points"></span></b> نقطة ⭐</p>
+<button onclick="upgrade()">ترقية Premium ⭐</button>
+</div>
+
+<!-- إضافة مهارة -->
+<div class="section" id="add">
+<h2>قدّم مهارة</h2>
+<input id="sname" placeholder="اسم المهارة">
+<input id="spoints" type="number" placeholder="النقاط">
+<button onclick="addSkill()">نشر</button>
+</div>
+
+<!-- السوق -->
+<div class="section" id="market">
+<h2>سوق المهارات</h2>
+<div class="cards" id="skills"></div>
+</div>
+
+<!-- محادثة -->
+<div class="section" id="chat">
+<h2>محادثة</h2>
+<div class="chat" id="chatBox"></div>
+<input id="msg">
+<button onclick="send()">إرسال</button>
+</div>
+
+<!-- ترتيب -->
+<div class="section" id="rank">
+<h2>🏆 الترتيب</h2>
+<div id="leaders"></div>
+</div>
+
+</main>
+
+<nav>
+<button onclick="show('home',this)">الرئيسية</button>
+<button onclick="show('add',this)">مهارة</button>
+<button onclick="show('market',this)">السوق</button>
+<button onclick="show('chat',this)">محادثة</button>
+<button onclick="show('rank',this)">ترتيب</button>
+</nav>
+
+<script>
+let users=JSON.parse(localStorage.getItem("users")||"{}");
+let current=localStorage.getItem("current");
+
+function login(){
+let u=username.value.trim();
+if(!u)return;
+if(!users[u])users[u]={points:0,premium:false};
+localStorage.setItem("users",JSON.stringify(users));
+localStorage.setItem("current",u);
+location.reload();
+}
+
+if(current){
+document.getElementById("login").style.display="none";
+show("home",document.querySelector("nav button"));
+document.getElementById("user").textContent=current;
+}
+
+function update(){
+users=JSON.parse(localStorage.getItem("users"));
+document.getElementById("points").textContent=users[current].points;
+renderRank();
+}
+
+let skills=JSON.parse(localStorage.getItem("skills")||"[]");
+
+function addSkill(){
+skills.unshift({user:current,points:+spoints.value,name:sname.value});
+users[current].points+=+spoints.value;
+save();
+}
+
+function renderSkills(){
+skillsBox.innerHTML="";
+skills.forEach(s=>{
+skillsBox.innerHTML+=`<div class="card">
+<b>${s.name}</b><br>${s.points} ⭐<br>من ${s.user}
+</div>`;
+});
+}
+
+function upgrade(){
+users[current].premium=true;
+alert("أنت الآن Premium ⭐");
+save();
+}
+
+let chat=JSON.parse(localStorage.getItem("chat")||"[]");
+function send(){
+chat.push(current+": "+msg.value);
+localStorage.setItem("chat",JSON.stringify(chat));
+msg.value="";
+renderChat();
+}
+
+function renderChat(){
+chatBox.innerHTML=chat.map(m=>`<div class="msg">${m}</div>`).join("");
+}
+
+function renderRank(){
+leaders.innerHTML="";
+Object.entries(users)
+.sort((a,b)=>b[1].points-a[1].points)
+.forEach(([u,d])=>{
+leaders.innerHTML+=`<div class="leader">
+<span>${u}</span>
+<span>${d.points} ⭐ ${d.premium?"⭐":""}</span>
+</div>`;
+});
+}
+
+function save(){
+localStorage.setItem("users",JSON.stringify(users));
+localStorage.setItem("skills",JSON.stringify(skills));
+update();renderSkills();
+}
+
+function show(id,btn){
+document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+}
+
+update();renderSkills();renderChat();
+</script>
+
+</body>
+</html>
